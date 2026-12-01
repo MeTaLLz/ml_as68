@@ -4,7 +4,6 @@ import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from sklearn.preprocessing import MinMaxScaler
 
 # Фиксация сидов
 torch.manual_seed(52)
@@ -18,10 +17,6 @@ ITERATIONS = 3000
 x = np.linspace(0, 20, 200)
 y = a * np.cos(b * x) + c * np.sin(d * x)
 
-# Нормализация значений функции
-scaler = MinMaxScaler()
-y_scaled = scaler.fit_transform(y.reshape(-1, 1)).flatten()
-
 # 2. Формирование выборки
 def make_dataset(data, window):
     X, Y = [], []
@@ -30,7 +25,7 @@ def make_dataset(data, window):
         Y.append(data[i+window])
     return np.array(X), np.array(Y).reshape(-1, 1)
 
-X, Y = make_dataset(y_scaled, N_INPUTS)
+X, Y = make_dataset(y, N_INPUTS)
 
 # Разделение на Train и Test
 train_split = int(len(X) * 0.8)
@@ -86,7 +81,7 @@ for alpha in alphas:
     curr_losses = []
     
     model.train()
-    for _ in range(3000):
+    for _ in range(ITERATIONS):
         optimizer.zero_grad()
         y_pred = model(X_train_t)
         loss = criterion(y_pred, Y_train_t)
@@ -114,14 +109,11 @@ model = best_model
 # 5. Оценка
 model.eval()
 with torch.no_grad():
-    train_pred = model(X_train_t).numpy().flatten()
-    test_pred  = model(X_test_t).numpy().flatten()
+    train_pred_orig = model(X_train_t).numpy().flatten()
+    test_pred_orig  = model(X_test_t).numpy().flatten()
 
-Y_train_orig = scaler.inverse_transform(Y_train).flatten()
-train_pred_orig = scaler.inverse_transform(train_pred.reshape(-1, 1)).flatten()
-
-Y_test_orig = scaler.inverse_transform(Y_test).flatten()
-test_pred_orig = scaler.inverse_transform(test_pred.reshape(-1, 1)).flatten()
+Y_train_orig = Y_train.flatten()
+Y_test_orig  = Y_test.flatten()
 
 # 6. Визуализация
 plt.figure(figsize=(12, 6))
